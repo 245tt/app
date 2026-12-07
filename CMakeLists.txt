@@ -32,8 +32,9 @@ target_link_libraries(imgui PUBLIC
 add_executable(app
     main.cpp
     ${GLAD_DIR}/src/glad.c
-    Shader.cpp
 )
+
+add_subdirectory(graphics)
 
 target_include_directories(app PRIVATE
     ${GLAD_DIR}/include
@@ -44,4 +45,6 @@ target_link_libraries(app PRIVATE
     OpenGL::GL
     glm::glm
     imgui
+    graphics
 )
+
