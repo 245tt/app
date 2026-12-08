@@ -1,7 +1,7 @@
 #include "Window.hpp"
 
 
-int Window::Init(int width,int height,char* title) {
+int Window::Init(int width,int height,const char* title) {
     if(!glfwInit()) {
         std::cout << "failed to init glfw\n";
         return -1;

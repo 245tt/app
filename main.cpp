@@ -33,7 +33,6 @@ int main() {
         glm::mat4 projection = camera.GetProjectionMatrix(16/9.0f);
         glm::mat4 view = camera.GetViewMatrix();
         glm::mat4 model = glm::mat4(1);
-        glm::translate(model,glm::vec3(0,1,0));
         shader.setMatrix4("mvp",projection*view*model);
         glDrawArrays(GL_TRIANGLES,0,3);
         window.DrawGUI();

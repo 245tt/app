@@ -48,3 +48,4 @@ target_link_libraries(app PRIVATE
     graphics
 )
 
+target_compile_options(app PRIVATE -Wwrite-strings)

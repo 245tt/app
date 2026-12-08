@@ -11,7 +11,7 @@ class Window
 private:
     GLFWwindow* window;
 public:
-    int Init(int width,int height,char* title); 
+    int Init(int width,int height,const char* title); 
     GLFWwindow* GetWindow();
     void NewFrame();
     void EndFrame();

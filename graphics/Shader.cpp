@@ -1,6 +1,6 @@
 #include "Shader.hpp"
 
-Shader::Shader(char* vertexShaderPath,char* fragmentShaderPath)
+Shader::Shader(const char* vertexShaderPath,const char* fragmentShaderPath)
 {
     std::string vertexCode;
     std::string fragmentCode;
