@@ -21,4 +21,6 @@ public:
     ~Camera();
     glm::mat4 GetProjectionMatrix(float aspectRatio);
     glm::mat4 GetViewMatrix();
+    glm::vec3 GetFront() {return front;}
+     glm::vec3 GetRight() {return right;}
 };

@@ -8,8 +8,9 @@ int Window::Init(int width,int height,const char* title) {
     }
 
     window = glfwCreateWindow(width,height,title,nullptr,nullptr);
-
     glfwMakeContextCurrent(window);
+
+    glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);
 
     if(!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
         std::cout << "failed to load glad\n";
@@ -19,7 +20,7 @@ int Window::Init(int width,int height,const char* title) {
     }
 
     glClearColor( 0.4f, 0.3f, 0.4f, 0.0f );
-        
+    // glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
