@@ -15,6 +15,7 @@ glm::mat4 Camera::GetProjectionMatrix(float aspectRatio) {
     // return glm::perspective(fov,aspectRatio,near,far);
     return glm::ortho(0.0f,1600.0f,0.0f,900.0f,-1.0f,1.0f);
 }
+
 glm::mat4 Camera::GetViewMatrix() {
     UpdateLookDir();
     return glm::translate(glm::mat4(1.0f),position);

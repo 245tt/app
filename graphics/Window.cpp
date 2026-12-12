@@ -55,5 +55,5 @@ void Window::DrawGUI() {
 }
 void Window::EndFrame() {
     glfwSwapBuffers(window);
-        glfwPollEvents();
+    glfwPollEvents();
 }

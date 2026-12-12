@@ -13,38 +13,36 @@
 struct Particle {
     glm::vec3 position;
     glm::vec3 velocity;
+    glm::vec3 acceleration;
 
     float radius;
     glm::vec3 color;
 };
+std::vector<Particle*> particles;
 
-float vertices[] = {
-    100, 100, 0,
-    100, 300, 0,
-    300, 300, 0,
+glm::vec3 gravity = glm::vec3(0,-50,0);
+glm::vec3 applyForces(struct Particle* particle,float deltaTime) {
+    glm::vec3 newAcceleration = gravity;
 
-    300, 300, 0,
-    300, 100, 0,
-    100, 100, 0
-};
+    for(int i =0;i< particles.size();i++) {
+        if(glm::length(particle->position - particles[i]->position) == 0) continue; //skip itself
+        //apply collision forces
+        float overlap = (particle->radius + particles[i]->radius) - glm::distance(particle->position, particles[i]->position);
+        if(overlap > 0) {
+            glm::vec3 forceDir = glm::normalize(particle->position - particles[i]->position);
+            newAcceleration += forceDir * overlap;
+            std::cout<< newAcceleration.y<<std::endl;
+        }
+    }
 
-float circle[] = {
-    0,0,0,
-     1.0f,  0.0f, 0.0f,
-    0.309,0.951,0,
-    -0.809,0.587,0,
-    -0.809,-0.587,0,
-    0.309,-0.951,0,
-
-    1.0f,  0.0f, 0.0f
-};
+    return newAcceleration;
+}
 
 bool showDemo = false;
 Window window;
 
+double xpos,ypos;
 double lastxpos,lastypos;
-
-std::vector<Particle*> particles;
 
 int main() {
     window.Init(1600,900,"Testing");
@@ -79,12 +77,22 @@ int main() {
     vao.SetAttribute(0,3,GL_FLOAT,3*sizeof(float),0);
 
     Camera camera = Camera(90,0.1f,100.0f);
-    
+    camera.position = glm::vec3(800,450,0);
     Shader shader = Shader("../assets/shaders/final.vert","../assets/shaders/final.frag");
     shader.use();
     std::chrono::high_resolution_clock timer;
     auto lastTime = timer.now();
     float deltaTime = 0;
+
+    struct Particle* newParticle = new Particle();
+    newParticle->radius = 100.0f;
+    newParticle->position = glm::vec3(0,250,0);
+    particles.push_back(newParticle);
+
+    newParticle = new Particle();
+    newParticle->radius = 100.0f;
+    particles.push_back(newParticle);
+
     while(!glfwWindowShouldClose(window.GetWindow())) {
         window.NewFrame();
         vao.Bind();
@@ -92,14 +100,25 @@ int main() {
 
         for (size_t i = 0; i < particles.size(); i++)
         {  
-            particles[i]->position += particles[i]->velocity * deltaTime;
+            glm::vec3 newPos = particles[i]->position + particles[i]->velocity * deltaTime + particles[i]->acceleration * (deltaTime*deltaTime*0.5f);
+            glm::vec3 newAcc = applyForces(particles[i],deltaTime);
+            glm::vec3 newVel = particles[i]->velocity + (particles[i]->acceleration + newAcc) * (deltaTime * 0.5f);
+            particles[i]->position = newPos;
+            particles[i]->acceleration = newAcc;
+            particles[i]->velocity = newVel;
+
+            if(glm::length(particles[i]->position) + particles[i]->radius> 700.0f) {
+                glm::vec3 posNormal = glm::normalize(particles[i]->position);
+                particles[i]->position = posNormal * glm::vec3(700 - particles[i]->radius);
+                particles[i]->velocity = -particles[i]->velocity * 0.8f;
+            }
         }
 
         for (size_t i = 0; i < particles.size(); i++)
         {  
             glm::mat4 model = glm::mat4(1);
-            model = glm::scale(model,glm::vec3(particles[i]->radius));
             model = glm::translate(model,particles[i]->position);
+            model = glm::scale(model,glm::vec3(particles[i]->radius));
             glm::mat4 projection = camera.GetProjectionMatrix(16/9.0f);
             glm::mat4 view = camera.GetViewMatrix();
             shader.setMatrix4("mvp",projection*view*model);
@@ -130,10 +149,9 @@ int main() {
         if(glfwGetMouseButton(window.GetWindow(),GLFW_MOUSE_BUTTON_1) == GLFW_PRESS) {
             struct Particle* newParticle = new Particle();
             newParticle->radius = 100.0f;
-            newParticle->velocity = glm::vec3(0,-20,0);
+            newParticle->position = camera.position;
             particles.push_back(newParticle);
         }
-        double xpos,ypos;
         glfwGetCursorPos(window.GetWindow(), &xpos, &ypos);
         double deltaX = xpos - lastxpos;
         double deltaY = ypos - lastypos;
