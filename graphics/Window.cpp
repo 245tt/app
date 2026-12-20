@@ -11,7 +11,7 @@ int Window::Init(int width,int height,const char* title) {
     glfwMakeContextCurrent(window);
 
     glfwSetInputMode(window, GLFW_RAW_MOUSE_MOTION, GLFW_TRUE);
-    glfwSwapInterval(1);
+    // glfwSwapInterval(1);
     if(!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
         std::cout << "failed to load glad\n";
         glfwDestroyWindow(window);

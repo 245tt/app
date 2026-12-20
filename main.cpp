@@ -50,6 +50,11 @@ double lastxpos,lastypos;
 bool lastMouseState = false;
 float circleSize = 700.0f;
 
+
+float deltaTime = 1.0f/100.0f;
+float accumulator = 0;
+std::chrono::high_resolution_clock::time_point currentTime;
+
 int main() {
     window.Init(1600,900,"Testing");
 
@@ -87,56 +92,104 @@ int main() {
     Shader shader = Shader("../assets/shaders/final.vert","../assets/shaders/final.frag");
     shader.use();
     std::chrono::high_resolution_clock timer;
-    auto lastTime = timer.now();
-    float deltaTime = 0;
+    currentTime = timer.now();
 
     while(!glfwWindowShouldClose(window.GetWindow())) {
-
-        auto now = timer.now();
-        deltaTime = std::chrono::duration<float>(now - lastTime).count();
-        lastTime = now;
         window.NewFrame();
-        vao.Bind();
-        shader.use();
 
-        for (size_t i = 0; i < particles.size(); i++)
-        {  
-            Particle* p = particles[i];
-            glm::vec3 displacement = particles[i]->position - particles[i]->position_last;
-            particles[i]->position_last = particles[i]->position;
-            particles[i]->position = particles[i]->position + displacement + particles[i]->acceleration * (deltaTime * deltaTime);
-            particles[i]->acceleration = glm::vec3(0);
-            
-            
-            particles[i]->acceleration += gravity;
-            float maxDistance = circleSize - p->radius;
-            if (glm::length(p->position) > maxDistance)
-            {
-                glm::vec3 normal = glm::normalize(p->position);
-                p->position = normal * maxDistance;
-            }
+        auto newTime = timer.now();
+        float frameTime = std::chrono::duration<float>(newTime - currentTime).count();
+        currentTime = newTime;
+        accumulator += frameTime;
+        std::cout<< accumulator <<std::endl;
+        while(accumulator > deltaTime) {
+            //simulate
+            vao.Bind();
+            shader.use();
 
-            for (size_t j = 0; j < particles.size(); j++)
-            {
-                if(i == j) continue;
-                glm::vec3 dir = particles[i]->position-particles[j]->position;
-                float distance = glm::length(dir);
-                if(distance < particles[i]->radius + particles[j]->radius) {
-                    glm::vec3 norm = glm::normalize(dir);
-                    float overlap = particles[i]->radius + particles[j]->radius - distance;
-                    std::cout << overlap <<std::endl;
-                    norm = norm * (0.2f*overlap);
-                    particles[i]->position += norm;
-                    particles[j]->position -= norm;
-
-                    // //prevents particles from going crazy
-                    // particles[i]->position_last += norm;
-                    // particles[j]->position_last -= norm;
+            for (size_t i = 0; i < particles.size(); i++)
+            {  
+                Particle* p = particles[i];
+                glm::vec3 displacement = particles[i]->position - particles[i]->position_last;
+                particles[i]->position_last = particles[i]->position;
+                particles[i]->position = particles[i]->position + displacement + particles[i]->acceleration * (deltaTime * deltaTime);
+                particles[i]->acceleration = glm::vec3(0);
+                
+                particles[i]->acceleration += gravity;
+                float maxDistance = circleSize - p->radius;
+                if (glm::length(p->position) > maxDistance)
+                {
+                    glm::vec3 normal = glm::normalize(p->position);
+                    p->position = normal * maxDistance;
                 }
+
+                for (size_t j = 0; j < particles.size(); j++)
+                {
+                    if(i == j) continue;
+                    glm::vec3 dir = particles[i]->position-particles[j]->position;
+                    float distance = glm::length(dir);
+                    if(distance < particles[i]->radius + particles[j]->radius) {
+                        glm::vec3 norm = glm::normalize(dir);
+                        float overlap = particles[i]->radius + particles[j]->radius - distance;
+                        std::cout << overlap <<std::endl;
+                        norm = norm * (0.2f*overlap);
+                        particles[i]->position += norm;
+                        particles[j]->position -= norm;
+
+                        // //prevents particles from going crazy
+                        // particles[i]->position_last += norm;
+                        // particles[j]->position_last -= norm;
+                    }
+                }
+                
             }
-            
+            float speed = 300.0f;
+            if(glfwGetKey(window.GetWindow(),GLFW_KEY_W) == GLFW_PRESS) {
+                camera.position.y -= deltaTime * speed;
+            }
+            if(glfwGetKey(window.GetWindow(),GLFW_KEY_S) == GLFW_PRESS) {
+                camera.position.y += deltaTime * speed;
+            }
+            if(glfwGetKey(window.GetWindow(),GLFW_KEY_D) == GLFW_PRESS) {
+                camera.position.x -= deltaTime * speed;
+            }
+            if(glfwGetKey(window.GetWindow(),GLFW_KEY_A) == GLFW_PRESS) {
+                camera.position.x += deltaTime * speed;
+            }
+            if(glfwGetKey(window.GetWindow(),GLFW_KEY_SPACE) == GLFW_PRESS) {
+                for (size_t i = 0; i < particles.size(); i++)
+                {
+                    particles[i]->acceleration += glm::normalize(-particles[i]->position) * 600.0f;
+                }
+                
+            }
+
+            if(glfwGetMouseButton(window.GetWindow(),GLFW_MOUSE_BUTTON_1) == GLFW_PRESS && lastMouseState == false) {
+                struct Particle* newParticle = new Particle();
+                newParticle->radius = 20.0f;
+                newParticle->color = glm::vec3(1,0,0);
+                newParticle->position = -camera.position + glm::vec3(xpos,900-ypos,0);
+                newParticle->position_last = newParticle->position - glm::vec3(50,-10,0) * deltaTime;
+                particles.push_back(newParticle);
+            }
+            if(glfwGetMouseButton(window.GetWindow(),GLFW_MOUSE_BUTTON_1) == GLFW_PRESS) {
+                lastMouseState = true;
+            }
+            else {
+                lastMouseState = false;
+            }
+            glfwGetCursorPos(window.GetWindow(), &xpos, &ypos);
+            double deltaX = xpos - lastxpos;
+            double deltaY = ypos - lastypos;
+            lastxpos = xpos;
+            lastypos = ypos;
+            camera.rotation.x += deltaY;
+            camera.rotation.y -= deltaX;
+            camera.rotation.x = std::clamp(camera.rotation.x,-89.9f,89.9f);
+            accumulator -= deltaTime;
         }
 
+        
         //draw background
         glm::mat4 model = glm::mat4(1);
         model = glm::scale(model,glm::vec3(circleSize));
@@ -163,50 +216,9 @@ int main() {
         window.DrawGUI();
         window.EndFrame();
 
-        float speed = 300.0f;
-        if(glfwGetKey(window.GetWindow(),GLFW_KEY_W) == GLFW_PRESS) {
-            camera.position.y -= deltaTime * speed;
-        }
-        if(glfwGetKey(window.GetWindow(),GLFW_KEY_S) == GLFW_PRESS) {
-            camera.position.y += deltaTime * speed;
-        }
-        if(glfwGetKey(window.GetWindow(),GLFW_KEY_D) == GLFW_PRESS) {
-            camera.position.x -= deltaTime * speed;
-        }
-        if(glfwGetKey(window.GetWindow(),GLFW_KEY_A) == GLFW_PRESS) {
-            camera.position.x += deltaTime * speed;
-        }
-        if(glfwGetKey(window.GetWindow(),GLFW_KEY_SPACE) == GLFW_PRESS) {
-            for (size_t i = 0; i < particles.size(); i++)
-            {
-                particles[i]->acceleration += glm::normalize(-particles[i]->position) * 600.0f;
-            }
-            
-        }
-
-        if(glfwGetMouseButton(window.GetWindow(),GLFW_MOUSE_BUTTON_1) == GLFW_PRESS && lastMouseState == false) {
-            struct Particle* newParticle = new Particle();
-            newParticle->radius = 20.0f;
-            newParticle->color = glm::vec3(1,0,0);
-            newParticle->position = -camera.position + glm::vec3(xpos,900-ypos,0);
-            newParticle->position_last = newParticle->position - glm::vec3(50,-10,0) * deltaTime;
-            particles.push_back(newParticle);
-        }
-        if(glfwGetMouseButton(window.GetWindow(),GLFW_MOUSE_BUTTON_1) == GLFW_PRESS) {
-            lastMouseState = true;
-        }
-        else {
-            lastMouseState = false;
-        }
-        glfwGetCursorPos(window.GetWindow(), &xpos, &ypos);
-        double deltaX = xpos - lastxpos;
-        double deltaY = ypos - lastypos;
-        lastxpos = xpos;
-        lastypos = ypos;
-        camera.rotation.x += deltaY;
-        camera.rotation.y -= deltaX;
-        camera.rotation.x = std::clamp(camera.rotation.x,-89.9f,89.9f);
     }
+
+
     glfwDestroyWindow(window.GetWindow());
     glfwTerminate();
     return 0;
