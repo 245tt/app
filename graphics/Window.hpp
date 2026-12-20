@@ -15,5 +15,4 @@ public:
     GLFWwindow* GetWindow();
     void NewFrame();
     void EndFrame();
-    void DrawGUI();
 };
