@@ -11,9 +11,8 @@ Camera::Camera(float fov,float nearPlane,float farPlane) {
 }
 Camera::~Camera() {}
 
-glm::mat4 Camera::GetProjectionMatrix(float aspectRatio) {
-    // return glm::perspective(fov,aspectRatio,near,far);
-    return glm::ortho(0.0f,1600.0f,0.0f,900.0f,-1.0f,1.0f);
+glm::mat4 Camera::GetProjectionMatrix(float width,float height,float zoom) {
+    return glm::ortho(-width / (2.0f*zoom),width / (2.0f*zoom),-height / (2.0f*zoom),height / (2.0f*zoom),-1.0f,1.0f);
 }
 
 glm::mat4 Camera::GetViewMatrix() {

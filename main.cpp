@@ -2,6 +2,7 @@
 #include <chrono>
 #include <algorithm>
 #include <vector>
+#include <cstdlib>
 #include "glad/glad.h"
 #include "GLFW/glfw3.h"
 #include "graphics/Shader.hpp"
@@ -20,8 +21,6 @@ class Particle {
     glm::vec3 color;
 
 };
-
-
 std::vector<Particle*> particles;
 
 glm::vec2 gravity = glm::vec2(0,-100);
@@ -32,8 +31,11 @@ Window window;
 double xpos,ypos;
 double lastxpos,lastypos;
 bool lastMouseState = false;
-float circleSize = 700.0f;
-
+float circleSize = 2000.0f;
+glm::vec2 borderSize = glm::vec2(5000.0f,3000.0f);
+float width = 1600.0f;
+float height = 900.0f;
+float zoom = 2.0f;
 
 float deltaTime = 1.0f/100.0f;
 float accumulator = 0;
@@ -41,7 +43,6 @@ std::chrono::high_resolution_clock::time_point currentTime;
 
 int main() {
     window.Init(1600,900,"Testing");
-
 
     std::vector<float> circleData;
     circleData.push_back(std::sin( glm::radians(0.0f))*3);
@@ -56,37 +57,45 @@ int main() {
     circleData.push_back(std::cos( glm::radians(240.0f))*3);
     circleData.push_back(0);
 
-    // int numberOfVertices = 16;
-    // circleData.push_back(0);
-    // circleData.push_back(0);
-    // circleData.push_back(0);
+    std::vector<float> rectBorderData;
+    rectBorderData.push_back(-borderSize.x);
+    rectBorderData.push_back(-borderSize.y);
+    rectBorderData.push_back(0);
 
-    // circleData.push_back(1);
-    // circleData.push_back(0);
-    // circleData.push_back(0);
+    rectBorderData.push_back(-borderSize.x);
+    rectBorderData.push_back(borderSize.y);
+    rectBorderData.push_back(0);
 
-    // float angleStep = 360.0f/ numberOfVertices;
-    // for (size_t i = 0; i < numberOfVertices; i++)
-    // {
-    //     circleData.push_back(std::cos(glm::radians(angleStep*i)));   
-    //     circleData.push_back(std::sin(glm::radians(angleStep*i)));   
-    //     circleData.push_back(0); // z 
-    // }
+    rectBorderData.push_back(borderSize.x);
+    rectBorderData.push_back(borderSize.y);
+    rectBorderData.push_back(0);
 
-    // circleData.push_back(1);
-    // circleData.push_back(0);
-    // circleData.push_back(0);
+    rectBorderData.push_back(borderSize.x);
+    rectBorderData.push_back(borderSize.y);
+    rectBorderData.push_back(0);
 
+    rectBorderData.push_back(borderSize.x);
+    rectBorderData.push_back(-borderSize.y);
+    rectBorderData.push_back(0);
 
-    VertexArray vao;
-    vao.Init();
-    vao.BindData(&circleData[0],circleData.size()*sizeof(float));
-    vao.SetAttribute(0,3,GL_FLOAT,3*sizeof(float),0);
+    rectBorderData.push_back(-borderSize.x);
+    rectBorderData.push_back(-borderSize.y);
+    rectBorderData.push_back(0);
+
+    VertexArray circleVao;
+    circleVao.Init();
+    circleVao.BindData(&circleData[0],circleData.size()*sizeof(float));
+    circleVao.SetAttribute(0,3,GL_FLOAT,3*sizeof(float),0);
+
+    VertexArray rectVao;
+    rectVao.Init();
+    rectVao.BindData(&rectBorderData[0],rectBorderData.size()*sizeof(float));
+    rectVao.SetAttribute(0,3,GL_FLOAT,3*sizeof(float),0);
 
     Camera camera = Camera(90,0.1f,100.0f);
-    camera.position = glm::vec3(800,450,0);
-    Shader shader = Shader("../assets/shaders/final.vert","../assets/shaders/final.frag");
-    shader.use();
+    camera.position = glm::vec3(0);
+    Shader circleShader = Shader("../assets/shaders/circle.vert","../assets/shaders/circle.frag");
+    Shader rectShader = Shader("../assets/shaders/rect.vert","../assets/shaders/rect.frag");
     std::chrono::high_resolution_clock timer;
     currentTime = timer.now();
 
@@ -100,8 +109,6 @@ int main() {
         std::cout<< accumulator <<std::endl;
         while(accumulator > deltaTime) {
             //simulate
-            vao.Bind();
-            shader.use();
 
             for (size_t i = 0; i < particles.size(); i++)
             {  
@@ -113,24 +120,39 @@ int main() {
                 
                 particles[i]->acceleration += gravity;
                 float maxDistance = circleSize - p->radius;
-                if (glm::length(p->position) > maxDistance)
+                /*if (glm::length(p->position) > maxDistance)
                 {
                     glm::vec2 normal = glm::normalize(p->position);
                     p->position = normal * maxDistance;
+                }*/
+                if(particles[i]->position.x > borderSize.x) {
+                    particles[i]->position.x = borderSize.x;
                 }
-
+                if(particles[i]->position.x < -borderSize.x) {
+                    particles[i]->position.x = -borderSize.x;
+                }
+                if(particles[i]->position.y > borderSize.y) {
+                    particles[i]->position.y = borderSize.y;
+                }
+                if(particles[i]->position.y < -borderSize.y) {
+                    particles[i]->position.y = -borderSize.y;
+                }
                 for (size_t j = i+1; j < particles.size(); j++)
                 {
                     if(i == j) continue;
                     glm::vec2 dir = particles[i]->position-particles[j]->position;
                     float distance = glm::length(dir);
+                    if(distance == 0) continue;
                     if(distance < particles[i]->radius + particles[j]->radius) {
                         glm::vec2 norm = glm::normalize(dir);
                         float overlap = particles[i]->radius + particles[j]->radius - distance;
-                        std::cout << overlap <<std::endl;
-                        norm = norm * (0.5f*overlap);
-                        particles[i]->position += norm;
-                        particles[j]->position -= norm;
+                        float particle1Mass = particles[i]->radius* particles[i]->radius;
+                        float particle2Mass =particles[j]->radius * particles[j]->radius;
+                        float invMass1 = 1.0f/ particle1Mass;
+                        float invMass2 = 1.0f/ particle2Mass;
+                        float totalinvMass = invMass1 + invMass2;
+                        particles[i]->position += norm * (overlap * invMass1 / totalinvMass);
+                        particles[j]->position -= norm * (overlap * invMass2 / totalinvMass);
                     }
                 }
                 
@@ -155,12 +177,12 @@ int main() {
                 }
                 
             }
-
-            if(glfwGetMouseButton(window.GetWindow(),GLFW_MOUSE_BUTTON_1) == GLFW_PRESS && lastMouseState == false) {
+            glm::vec2 mouseWorldPos = glm::vec2(-camera.position.x + (xpos - width / 2.0f) / zoom,-camera.position.y + (height / 2.0f - ypos) / zoom);
+            if(glfwGetMouseButton(window.GetWindow(),GLFW_MOUSE_BUTTON_1) == GLFW_PRESS && lastMouseState == true && !ImGui::GetIO().WantCaptureMouse) {
                 struct Particle* newParticle = new Particle();
-                newParticle->radius = 20.0f;
-                newParticle->color = glm::vec3(1,0,0);
-                newParticle->position = -glm::vec2(camera.position.x,camera.position.y) + glm::vec2(xpos,900-ypos);
+                newParticle->radius = rand() % 40 + 1;
+                newParticle->color = glm::vec3(((double)rand()) / RAND_MAX,((double)rand()) / RAND_MAX,((double)rand()) / RAND_MAX);
+                newParticle->position = mouseWorldPos;
                 newParticle->position_last = newParticle->position - glm::vec2(50,-10) * deltaTime;
                 particles.push_back(newParticle);
             }
@@ -169,6 +191,12 @@ int main() {
             }
             else {
                 lastMouseState = false;
+            }
+            if(glfwGetKey(window.GetWindow(),GLFW_KEY_KP_SUBTRACT) == GLFW_PRESS) {
+                zoom -= deltaTime;
+            }
+             if(glfwGetKey(window.GetWindow(),GLFW_KEY_KP_ADD) == GLFW_PRESS) {
+                zoom += deltaTime;
             }
             glfwGetCursorPos(window.GetWindow(), &xpos, &ypos);
             double deltaX = xpos - lastxpos;
@@ -181,26 +209,40 @@ int main() {
             accumulator -= deltaTime;
         }
 
-        
-        //draw background
+        //draw circle background
+        /*circleVao.Bind();
+        circleShader.use();
         glm::mat4 model = glm::mat4(1);
         model = glm::scale(model,glm::vec3(circleSize));
-        glm::mat4 projection = camera.GetProjectionMatrix(16/9.0f);
+        glm::mat4 projection = camera.GetProjectionMatrix(width,height,zoom);
         glm::mat4 view = camera.GetViewMatrix();
         glm::vec3 backgroundColor = glm::vec3(0.2f,0.2f,0.2f);
-        shader.setVector3("Color",backgroundColor);
-        shader.setMatrix4("mvp",projection*view*model);
-        glDrawArrays(GL_TRIANGLES,0,circleData.size()/3);
+        circleShader.setVector3("Color",backgroundColor);
+        circleShader.setMatrix4("mvp",projection*view*model);
+        glDrawArrays(GL_TRIANGLES,0,circleData.size()/3);*/
+        //draw rect background
+        rectVao.Bind();
+        rectShader.use();
+        glm::mat4 model = glm::mat4(1);
+        model = glm::scale(model,glm::vec3(circleSize));
+        glm::mat4 projection = camera.GetProjectionMatrix(width,height,zoom);
+        glm::mat4 view = camera.GetViewMatrix();
+        glm::vec3 backgroundColor = glm::vec3(0.2f,0.2f,0.2f);
+        circleShader.setVector3("Color",backgroundColor);
+        circleShader.setMatrix4("mvp",projection*view);
+        glDrawArrays(GL_TRIANGLES,0,rectBorderData.size()/3);
 
+        circleVao.Bind();
+        circleShader.use();
         for (size_t i = 0; i < particles.size(); i++)
         {  
             glm::mat4 model = glm::mat4(1);
             model = glm::translate(model,glm::vec3(particles[i]->position.x,particles[i]->position.y,0));
             model = glm::scale(model,glm::vec3(particles[i]->radius));
-            glm::mat4 projection = camera.GetProjectionMatrix(16/9.0f);
+            glm::mat4 projection = camera.GetProjectionMatrix(width,height,zoom);
             glm::mat4 view = camera.GetViewMatrix();
-            shader.setVector3("Color",particles[i]->color);
-            shader.setMatrix4("mvp",projection*view*model);
+            circleShader.setVector3("Color",particles[i]->color);
+            circleShader.setMatrix4("mvp",projection*view*model);
             glDrawArrays(GL_TRIANGLE_FAN,0,circleData.size()/3);
         }
         
@@ -210,9 +252,7 @@ int main() {
         ImGui::End();
 
         window.EndFrame();
-
     }
-
 
     glfwDestroyWindow(window.GetWindow());
     glfwTerminate();

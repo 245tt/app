@@ -17,7 +17,7 @@ public:
     glm::vec3 position;
     Camera(float fov,float nearPlane,float farPlane);
     ~Camera();
-    glm::mat4 GetProjectionMatrix(float aspectRatio);
+    glm::mat4 GetProjectionMatrix(float width,float height,float zoom);
     glm::mat4 GetViewMatrix();
     glm::vec3 GetFront() {return front;}
      glm::vec3 GetRight() {return right;}
