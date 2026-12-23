@@ -32,6 +32,8 @@ target_link_libraries(imgui PUBLIC
 add_executable(app
     main.cpp
     ${GLAD_DIR}/src/glad.c
+    Solver.cpp
+    Renderer.cpp
 )
 
 add_subdirectory(graphics)

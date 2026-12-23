@@ -1,6 +1,6 @@
 #include "Camera.hpp"
 
-Camera::Camera(float fov,float nearPlane,float farPlane) {
+Camera::Camera(float fov,float nearPlane,float farPlane,float width,float height) {
     this->fov = fov;
     this->near = nearPlane;
     this->far = farPlane;
@@ -8,10 +8,12 @@ Camera::Camera(float fov,float nearPlane,float farPlane) {
     position = glm::vec3(0);
     up = glm::vec3(0);
     front = glm::vec3(0);
+    this->width = width;
+    this->height = height;
 }
 Camera::~Camera() {}
 
-glm::mat4 Camera::GetProjectionMatrix(float width,float height,float zoom) {
+glm::mat4 Camera::GetProjectionMatrix() {
     return glm::ortho(-width / (2.0f*zoom),width / (2.0f*zoom),-height / (2.0f*zoom),height / (2.0f*zoom),-1.0f,1.0f);
 }
 

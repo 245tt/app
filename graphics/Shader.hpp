@@ -13,7 +13,7 @@ class Shader
 private:
     unsigned int shaderID;
 public:
-    Shader(const char* vertexShaderPath,const char* fragmentShaderPath);
+    void Init(const char* vertexShaderPath,const char* fragmentShaderPath);
     ~Shader();
     void use();
     void setBool(const std::string name,bool value);
